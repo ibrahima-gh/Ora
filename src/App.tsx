@@ -1,49 +1,39 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [file, setFile] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
+  async function toggle() {
+    setError(null);
+    try {
+      if (recording) {
+        setFile(await invoke<string>("stop_recording"));
+      } else {
+        await invoke("start_recording");
+      }
+      setRecording(!recording);
+    } catch (e) {
+      setError(String(e));
+      setRecording(false);
+    }
   }
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
-
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
+    <main className="flex h-screen flex-col items-center justify-center gap-6 bg-white p-6 dark:bg-neutral-950 dark:text-neutral-100">
+      <button
+        onClick={toggle}
+        className={`rounded-full px-8 py-3 font-medium text-white transition ${
+          recording ? "bg-red-500 hover:bg-red-600" : "bg-neutral-900 hover:bg-neutral-700"
+        }`}
       >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+        {recording ? "Arrêter" : "Enregistrer"}
+      </button>
+
+      {file && <audio key={file} controls src={convertFileSrc(file)} className="w-full" />}
+      {error && <p className="text-sm text-red-500">{error}</p>}
     </main>
   );
 }
